@@ -4,7 +4,7 @@ const DEFAULT_WORDS = [
     { id: 3, text: "ליעוז!", count: 0 },
     { id: 4, text: "טוב", count: 0 },
     { id: 5, text: "אה...", count: 0 },
-    { id: 6, text: "חברה", count: 0 }
+    { id: 6, text: "חבר'ה", count: 0 }
 ];
 
 const STORAGE_KEY = "yossi-counter-words";
