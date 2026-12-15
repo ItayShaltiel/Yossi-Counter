@@ -1,9 +1,10 @@
 const DEFAULT_WORDS = [
-  { id: 1, text: "שימו לב", count: 0 },
-  { id: 2, text: "בעיקרון", count: 0 },
-  { id: 3, text: "זה טריוויאלי", count: 0 },
-  { id: 4, text: "אפשר לראות ש...", count: 0 },
-  { id: 5, text: "ברור?", count: 0 }
+    { id: 1, text: "שנייה", count: 0 },
+    { id: 2, text: "ש...", count: 0 },
+    { id: 3, text: "ליעוז!", count: 0 },
+    { id: 4, text: "טוב", count: 0 },
+    { id: 5, text: "אה...", count: 0 },
+    { id: 6, text: "חברה", count: 0 }
 ];
 
 const STORAGE_KEY = "yossi-counter-words";
