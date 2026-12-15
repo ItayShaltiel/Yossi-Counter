@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#6d28d9">
+  <title>ה-יוסי Counter!</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div class="eyebrow">הכל מתועד. שום מילה לא הולכת לאיבוד.</div>
+      <h1>ה-יוסי <span>Counter!</span></h1>
+      <p>סופרים את הפנינים של יוסי, שיעור אחרי שיעור.</p>
+    </header>
+
+    <section class="counter-panel" aria-label="מונה מילים">
+      <div class="section-heading">
+        <div>
+          <h2>לוח הספירה</h2>
+          <p id="word-total">0 ביטויים במעקב</p>
+        </div>
+        <button class="primary-button" id="add-word-button" type="button">＋ הוספת ביטוי</button>
+      </div>
+
+      <form class="add-form" id="add-form" hidden>
+        <label for="new-word">איזה ביטוי יוסי אמר?</label>
+        <div class="form-row">
+          <input id="new-word" type="text" maxlength="50" placeholder="למשל: שימו לב..." autocomplete="off">
+          <button class="primary-button" type="submit">הוספה</button>
+          <button class="secondary-button" id="cancel-add" type="button">ביטול</button>
+        </div>
+        <p class="form-error" id="form-error" role="alert"></p>
+      </form>
+
+      <div class="word-list" id="word-list"></div>
+      <div class="empty-state" id="empty-state" hidden>
+        <div class="empty-icon">✦</div>
+        <p>עדיין אין ביטויים בלוח.</p>
+        <span>הוסיפו את הביטוי הראשון שיוסי אומר!</span>
+      </div>
+    </section>
+
+    <div class="session-controls">
+      <button class="new-session-button" id="new-session-button" type="button">✓ סיום שיעור ושמירת קאונטר חדש</button>
+    </div>
+
+    <section class="history-panel" aria-label="היסטוריית ספירות">
+      <div class="history-heading">
+        <div>
+          <h2>📚 היסטוריית הקאונטרים</h2>
+          <p id="history-total">עדיין אין שיעורים שמורים</p>
+        </div>
+      </div>
+      <div class="history-list" id="history-list"></div>
+    </section>
+
+    <footer>
+      <span>נבנה באהבה ובחשבון מדויק 💜</span>
+      <button id="reset-button" class="text-button" type="button">איפוס כל הספירות</button>
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
