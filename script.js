@@ -12,6 +12,7 @@ const HISTORY_KEY = "yossi-counter-history";
 const SESSION_KEY = "yossi-counter-session-start";
 const QUOTE_KEY = "yossi-counter-daily-quote";
 const CURRENT_NOTE_KEY = "yossi-counter-current-note";
+const CURRENT_NAME_KEY = "yossi-counter-current-name";
 
 const wordList = document.getElementById("word-list");
 const wordTotal = document.getElementById("word-total");
@@ -28,6 +29,13 @@ let sessionStartedAt = localStorage.getItem(SESSION_KEY) || new Date().toISOStri
 let draggedWordId = null;
 let dailyQuote = localStorage.getItem(QUOTE_KEY) || "";
 let currentNote = localStorage.getItem(CURRENT_NOTE_KEY) || "";
+let currentName = localStorage.getItem(CURRENT_NAME_KEY) || "";
+const currentNameInput = document.getElementById("current-name");
+currentNameInput.value = currentName;
+currentNameInput.addEventListener("input", () => {
+  currentName = currentNameInput.value;
+  localStorage.setItem(CURRENT_NAME_KEY, currentName);
+});
 const currentNoteInput = document.getElementById("current-note");
 currentNoteInput.value = currentNote;
 currentNoteInput.addEventListener("input", () => {
@@ -264,7 +272,7 @@ document.getElementById("clear-history-button").addEventListener("click", () => 
 function getExportData(source, index = null) {
   if (source === "current") {
     return {
-      title: "הקאונטר הנוכחי",
+      title: currentName.trim() || "הקאונטר הנוכחי",
       date: sessionStartedAt,
       note: currentNote,
       words: words.map(word => ({ text: word.text, count: Number(word.count) || 0 }))
@@ -507,14 +515,15 @@ function createNewSession() {
   if (!confirm(hasActivity
     ? "לשמור את הקאונטר הנוכחי בהיסטוריה ולהתחיל ספירה חדשה מאפס?"
     : "לשמור גם את הקאונטר הריק הנוכחי ולהתחיל חדש?")) return;
+  document.getElementById("save-session-name").value = currentName.trim() || "";
   document.getElementById("save-session-note").value = currentNote;
   document.getElementById("save-session-dialog").showModal();
 }
 
-function finishAndSaveSession(note) {
+function finishAndSaveSession(name, note) {
   const nextNumber = history.length + 1;
   history.push({
-    name: `קאונטר #${nextNumber}`,
+    name: name.trim() || `קאונטר #${nextNumber}`,
     savedAt: new Date().toISOString(),
     startedAt: sessionStartedAt,
     note: note.trim(),
@@ -525,6 +534,9 @@ function finishAndSaveSession(note) {
   currentNote = "";
   currentNoteInput.value = "";
   localStorage.setItem(CURRENT_NOTE_KEY, "");
+  currentName = "";
+  currentNameInput.value = "";
+  localStorage.setItem(CURRENT_NAME_KEY, "");
   sessionStartedAt = new Date().toISOString();
   localStorage.setItem(SESSION_KEY, sessionStartedAt);
   saveWords();
@@ -536,9 +548,11 @@ function finishAndSaveSession(note) {
 document.getElementById("save-session-form").addEventListener("submit", event => {
   event.preventDefault();
   const dialog = document.getElementById("save-session-dialog");
+  const name = document.getElementById("save-session-name").value.trim();
+  if (!name) return alert("צריך לתת לקאונטר שם לפני השמירה.");
   const note = document.getElementById("save-session-note").value;
   dialog.close();
-  finishAndSaveSession(note);
+  finishAndSaveSession(name, note);
 });
 document.getElementById("cancel-save-session").addEventListener("click", () => {
   document.getElementById("save-session-dialog").close();
