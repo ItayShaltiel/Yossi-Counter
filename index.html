@@ -70,6 +70,18 @@
 
       <div class="session-controls">
         <button class="new-session-button" id="new-session-button" type="button">✓ סיום שיעור ושמירת קאונטר חדש</button>
+        <div class="current-export-row">
+          <span>שיתוף / ייצוא הקאונטר הנוכחי:</span>
+          <details class="export-menu">
+            <summary>בחירת פורמט</summary>
+            <div class="export-menu-options">
+              <button type="button" data-export="text" data-source="current">שיתוף כטקסט</button>
+              <button type="button" data-export="image" data-source="current">שמירה כתמונה</button>
+              <button type="button" data-export="xlsx" data-source="current">הורדת Excel</button>
+              <button type="button" data-export="sheets" data-source="current">פתיחה ב-Google Sheets</button>
+            </div>
+          </details>
+        </div>
         <button class="secondary-button reset-button" id="reset-button" type="button">איפוס כל הספירות</button>
       </div>
 
@@ -79,7 +91,17 @@
             <h2>📚 היסטוריית הקאונטרים</h2>
             <p id="history-total">עדיין אין שיעורים שמורים</p>
           </div>
-          <button id="clear-history-button" class="text-button danger-button" type="button">מחיקת כל ההיסטוריה</button>
+          <div class="history-heading-actions">
+            <details class="export-menu">
+              <summary>ייצוא כל ההיסטוריה</summary>
+              <div class="export-menu-options">
+                <button type="button" data-export="text" data-source="all">שיתוף כטקסט</button>
+                <button type="button" data-export="xlsx" data-source="all">הורדת Excel</button>
+                <button type="button" data-export="sheets" data-source="all">פתיחה ב-Google Sheets</button>
+              </div>
+            </details>
+            <button id="clear-history-button" class="text-button danger-button" type="button">מחיקת כל ההיסטוריה</button>
+          </div>
         </div>
         <div class="history-list" id="history-list"></div>
       </section>
@@ -135,6 +157,8 @@
     </form>
   </dialog>
 
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

@@ -131,7 +131,8 @@ function renderHistory() {
     edit.addEventListener("click", () => openHistoryEditor(sessionIndex));
     const remove = makeButton("מחיקה", "icon-button danger-button", "מחיקת הקאונטר השמור");
     remove.addEventListener("click", () => deleteHistoryEntry(sessionIndex));
-    actions.append(edit, remove);
+    const exportMenu = createExportMenu({ type: "session", index: sessionIndex });
+    actions.append(edit, remove, exportMenu);
     top.append(toggle, actions);
 
     const details = document.createElement("div");
@@ -244,6 +245,205 @@ document.getElementById("clear-history-button").addEventListener("click", () => 
   saveHistory();
   renderHistory();
   renderStatsAndRecords();
+});
+
+/* Sharing and exporting current, archived, or all saved counters */
+function getExportData(source, index = null) {
+  if (source === "current") {
+    return {
+      title: "הקאונטר הנוכחי",
+      date: sessionStartedAt,
+      note: "",
+      words: words.map(word => ({ text: word.text, count: Number(word.count) || 0 }))
+    };
+  }
+  if (source === "session") {
+    const session = history[index];
+    if (!session) return null;
+    return {
+      title: `קאונטר #${index + 1}`,
+      date: session.savedAt,
+      note: session.note || "",
+      words: (session.words || []).map(word => ({ text: word.text, count: Number(word.count) || 0 }))
+    };
+  }
+  return history.map((session, i) => ({
+    title: `קאונטר #${i + 1}`,
+    date: session.savedAt,
+    note: session.note || "",
+    words: (session.words || []).map(word => ({ text: word.text, count: Number(word.count) || 0 }))
+  }));
+}
+
+function createExportMenu(reference) {
+  const menu = document.createElement("details");
+  menu.className = "export-menu";
+  const summary = document.createElement("summary");
+  summary.textContent = "שיתוף / ייצוא";
+  const options = document.createElement("div");
+  options.className = "export-menu-options";
+  const choices = [
+    ["text", "שיתוף כטקסט"],
+    ["image", "שמירה כתמונה"],
+    ["xlsx", "הורדת Excel"],
+    ["sheets", "פתיחה ב-Google Sheets"]
+  ];
+  choices.forEach(([format, label]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", async () => {
+      menu.open = false;
+      await runExport(format, reference.type, reference.index);
+    });
+    options.append(button);
+  });
+  menu.append(summary, options);
+  return menu;
+}
+
+function getTextForExport(data) {
+  const total = data.words.reduce((sum, word) => sum + word.count, 0);
+  const lines = [
+    `ה-יוסי Counter! | ${data.title}`,
+    `תאריך: ${formatDate(data.date)}`,
+    `סה״כ ספירות: ${total}`,
+    "",
+    "ביטוי | מספר פעמים",
+    ...data.words.map(word => `${word.text} | ${word.count}`)
+  ];
+  if (data.note) lines.push("", `הערה: ${data.note}`);
+  return lines.join("\n");
+}
+
+function makeSpreadsheetRows(data) {
+  const sessions = Array.isArray(data) ? data : [data];
+  const rows = [["קאונטר", "תאריך", "הערה", "ביטוי", "מספר פעמים"]];
+  sessions.forEach(session => {
+    session.words.forEach(word => rows.push([
+      session.title,
+      session.date ? formatDate(session.date) : "",
+      session.note || "",
+      word.text,
+      word.count
+    ]));
+  });
+  return rows;
+}
+
+function downloadWorkbook(data) {
+  if (!window.XLSX) {
+    alert("ספריית Excel לא נטענה. בדקו את החיבור לאינטרנט ונסו שוב.");
+    return;
+  }
+  const workbook = XLSX.utils.book_new();
+  const sheet = XLSX.utils.aoa_to_sheet(makeSpreadsheetRows(data));
+  sheet["!cols"] = [{ wch: 18 }, { wch: 20 }, { wch: 30 }, { wch: 24 }, { wch: 15 }];
+  XLSX.utils.book_append_sheet(workbook, sheet, "נתוני קאונטר");
+  const baseName = Array.isArray(data) ? "yossi-counter-history" : "yossi-counter";
+  XLSX.writeFile(workbook, `${baseName}.xlsx`);
+}
+
+async function copyForGoogleSheets(data) {
+  const tsv = makeSpreadsheetRows(data).map(row => row.map(value =>
+    String(value ?? "").replace(/[\t\r\n]/g, " ")
+  ).join("\t")).join("\n");
+  try {
+    await navigator.clipboard.writeText(tsv);
+  } catch {
+    const temporary = document.createElement("textarea");
+    temporary.value = tsv;
+    temporary.style.position = "fixed";
+    temporary.style.opacity = "0";
+    document.body.append(temporary);
+    temporary.select();
+    const copied = document.execCommand("copy");
+    temporary.remove();
+    if (!copied) return alert("לא הצלחנו להעתיק את הנתונים. נסו לייצא לקובץ Excel.");
+  }
+  window.open("https://sheets.new", "_blank", "noopener");
+  alert("הנתונים הועתקו! ב-Google Sheets פתחו גיליון חדש והדביקו בתא A1 (Ctrl+V). כל עמודה תיכנס לתא נפרד.");
+}
+
+async function downloadShareImage(data) {
+  if (!window.html2canvas) {
+    alert("ספריית יצירת התמונה לא נטענה. בדקו את החיבור לאינטרנט ונסו שוב.");
+    return;
+  }
+  const card = document.createElement("div");
+  card.dir = "rtl";
+  card.style.cssText = "position:fixed;left:-10000px;top:0;width:820px;padding:42px;background:#f7f4ff;color:#24143b;font-family:Arial,sans-serif;z-index:-1;";
+  const total = data.words.reduce((sum, word) => sum + word.count, 0);
+  const title = document.createElement("h1");
+  title.textContent = `ה-יוסי Counter! — ${data.title}`;
+  title.style.cssText = "margin:0 0 12px;color:#6d28d9;font-size:34px;";
+  const subtitle = document.createElement("p");
+  subtitle.textContent = `${formatDate(data.date)} · ${total} ספירות`;
+  subtitle.style.cssText = "margin:0 0 24px;color:#6b5b7b;font-size:18px;";
+  const table = document.createElement("div");
+  table.style.cssText = "background:white;border-radius:16px;padding:18px 24px;";
+  data.words.forEach(word => {
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;justify-content:space-between;gap:24px;padding:12px 4px;border-bottom:1px solid #eee8fa;font-size:21px;";
+    const name = document.createElement("span"); name.textContent = word.text;
+    const count = document.createElement("strong"); count.textContent = String(word.count); count.style.color = "#4c1d95";
+    row.append(name, count); table.append(row);
+  });
+  card.append(title, subtitle, table);
+  if (data.note) {
+    const note = document.createElement("p"); note.textContent = `הערה: ${data.note}`;
+    note.style.cssText = "margin:18px 0 0;font-size:17px;white-space:pre-wrap;";
+    card.append(note);
+  }
+  document.body.append(card);
+  try {
+    const canvas = await html2canvas(card, { backgroundColor: "#f7f4ff", scale: 2 });
+    const link = document.createElement("a");
+    link.download = `${data.title.replace(/[^\p{L}\p{N}-]+/gu, "-")}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  } catch (error) {
+    console.error(error);
+    alert("יצירת התמונה נכשלה. אפשר לנסות שוב או לשתף כטקסט.");
+  } finally {
+    card.remove();
+  }
+}
+
+async function runExport(format, source, index = null) {
+  const data = getExportData(source, index);
+  if (!data || (Array.isArray(data) && !data.length)) {
+    alert("אין נתונים לייצוא עדיין.");
+    return;
+  }
+  if (format === "text") {
+    const text = Array.isArray(data) ? data.map(getTextForExport).join("\n\n──────────────\n\n") : getTextForExport(data);
+    if (navigator.share) {
+      try { await navigator.share({ title: "ה-יוסי Counter!", text }); return; }
+      catch (error) { if (error.name === "AbortError") return; }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      alert("הטקסט הועתק ללוח. אפשר להדביק ולשלוח אותו.");
+    } catch {
+      prompt("העתיקו את הטקסט לשיתוף:", text);
+    }
+  } else if (format === "image") {
+    if (Array.isArray(data)) return alert("ייצוא תמונה זמין לכל קאונטר בנפרד. בחרו לוג מסוים.");
+    await downloadShareImage(data);
+  } else if (format === "xlsx") {
+    downloadWorkbook(data);
+  } else if (format === "sheets") {
+    await copyForGoogleSheets(data);
+  }
+}
+
+document.querySelectorAll("[data-export]").forEach(button => {
+  button.addEventListener("click", async () => {
+    await runExport(button.dataset.export, button.dataset.source);
+    const menu = button.closest("details");
+    if (menu) menu.open = false;
+  });
 });
 
 function formatDate(isoDate) {

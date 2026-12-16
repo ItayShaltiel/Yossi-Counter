@@ -155,3 +155,40 @@ footer { padding: 18px 5px; color: var(--muted); font-size: .88rem; text-align: 
   .history-editor-row .icon-button { padding: 7px 5px; }
   .editor-words-heading { align-items: flex-start; flex-direction: column; }
 }
+
+/* Sharing and export controls */
+.current-export-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 15px; border: 1px solid #e8defb; border-radius: 13px;
+  background: #fff;
+}
+.current-export-row > span { color: var(--muted); font-size: .92rem; font-weight: 600; }
+.history-heading-actions { display: flex; align-items: center; gap: 12px; }
+.export-menu { position: relative; display: inline-block; z-index: 2; }
+.export-menu summary {
+  list-style: none; cursor: pointer; padding: 8px 12px; border-radius: 10px;
+  color: var(--purple-dark); background: var(--purple-light); font-size: .88rem; font-weight: 700;
+  white-space: nowrap;
+}
+.export-menu summary::-webkit-details-marker { display: none; }
+.export-menu summary::after { content: "⌄"; margin-right: 7px; }
+.export-menu[open] summary { background: #ddd3fb; }
+.export-menu-options {
+  position: absolute; top: calc(100% + 6px); right: 0; min-width: 205px;
+  display: grid; gap: 3px; padding: 7px; border: 1px solid #e8defb; border-radius: 12px;
+  background: #fff; box-shadow: 0 12px 30px rgba(35,20,59,.16);
+}
+.export-menu-options button {
+  padding: 9px 10px; border: 0; border-radius: 8px; color: var(--ink);
+  background: transparent; text-align: right; font: inherit; font-size: .88rem;
+}
+.export-menu-options button:hover { color: var(--purple-dark); background: #f5f0ff; }
+.history-actions .export-menu summary { padding: 7px 9px; font-size: .82rem; }
+.history-actions .export-menu-options { left: 0; right: auto; }
+@media (max-width: 600px) {
+  .current-export-row { align-items: flex-start; flex-direction: column; }
+  .history-heading-actions { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .history-actions { flex-wrap: wrap; }
+  .history-actions .export-menu-options { left: auto; right: 0; }
+}
+.history-item { overflow: visible; position: relative; }
