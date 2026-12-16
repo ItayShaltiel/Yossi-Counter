@@ -192,3 +192,8 @@ footer { padding: 18px 5px; color: var(--muted); font-size: .88rem; text-align: 
   .history-actions .export-menu-options { left: auto; right: 0; }
 }
 .history-item { overflow: visible; position: relative; }
+
+.current-note-field { display: grid; gap: 7px; padding: 12px 15px; border: 1px solid #e8defb; border-radius: 13px; background: #fff; }
+.current-note-field label { font-weight: 700; color: var(--ink); }
+.current-note-field label span { color: var(--muted); font-weight: 400; }
+.current-note-field textarea, #history-name { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid #d9cdef; border-radius: 10px; font: inherit; resize: vertical; }

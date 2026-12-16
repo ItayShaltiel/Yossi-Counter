@@ -70,6 +70,10 @@
 
       <div class="session-controls">
         <button class="new-session-button" id="new-session-button" type="button">✓ סיום שיעור ושמירת קאונטר חדש</button>
+        <div class="current-note-field">
+          <label for="current-note">הערה לקאונטר הנוכחי <span>(אופציונלי, תיכלל בייצוא)</span></label>
+          <textarea id="current-note" rows="2" maxlength="500" placeholder="למשל: שיעור לפני המבחן..."></textarea>
+        </div>
         <div class="current-export-row">
           <span>שיתוף / ייצוא הקאונטר הנוכחי:</span>
           <details class="export-menu">
@@ -143,6 +147,8 @@
         <h2>עריכת קאונטר שמור</h2>
         <button type="button" id="close-history-editor" class="icon-button" aria-label="סגירה">✕</button>
       </div>
+      <label for="history-name">שם הלוג</label>
+      <input id="history-name" type="text" maxlength="80" placeholder="למשל: שיעור חזרה למבחן">
       <label for="history-note">הערה לשמירה <span>(אופציונלי)</span></label>
       <textarea id="history-note" rows="2" maxlength="500" placeholder="למשל: שיעור לפני המבחן, יוסי היה במצב רוח... "></textarea>
       <div class="editor-words-heading">
@@ -153,6 +159,18 @@
       <div class="editor-actions">
         <button type="submit" class="primary-button">שמירת שינויים</button>
         <button type="button" id="cancel-history-editor" class="secondary-button">ביטול</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="save-session-dialog" class="history-editor">
+    <form id="save-session-form">
+      <div class="editor-heading"><h2>שמירת הלוג בהיסטוריה</h2></div>
+      <label for="save-session-note">הערת Commit <span>(אופציונלי)</span></label>
+      <textarea id="save-session-note" rows="3" maxlength="500" placeholder="מה היה מיוחד בשיעור הזה?"></textarea>
+      <div class="editor-actions">
+        <button type="submit" class="primary-button">שמירת הלוג והתחלת קאונטר חדש</button>
+        <button id="cancel-save-session" type="button" class="secondary-button">ביטול</button>
       </div>
     </form>
   </dialog>

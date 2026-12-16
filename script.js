@@ -11,6 +11,7 @@ const STORAGE_KEY = "yossi-counter-words";
 const HISTORY_KEY = "yossi-counter-history";
 const SESSION_KEY = "yossi-counter-session-start";
 const QUOTE_KEY = "yossi-counter-daily-quote";
+const CURRENT_NOTE_KEY = "yossi-counter-current-note";
 
 const wordList = document.getElementById("word-list");
 const wordTotal = document.getElementById("word-total");
@@ -26,6 +27,13 @@ let history = loadJSON(HISTORY_KEY, []);
 let sessionStartedAt = localStorage.getItem(SESSION_KEY) || new Date().toISOString();
 let draggedWordId = null;
 let dailyQuote = localStorage.getItem(QUOTE_KEY) || "";
+let currentNote = localStorage.getItem(CURRENT_NOTE_KEY) || "";
+const currentNoteInput = document.getElementById("current-note");
+currentNoteInput.value = currentNote;
+currentNoteInput.addEventListener("input", () => {
+  currentNote = currentNoteInput.value;
+  localStorage.setItem(CURRENT_NOTE_KEY, currentNote);
+});
 
 localStorage.setItem(SESSION_KEY, sessionStartedAt);
 
@@ -118,7 +126,7 @@ function renderHistory() {
     const toggle = makeButton("", "history-toggle", `הצגת פרטי קאונטר מספר ${sessionIndex + 1}`);
     const date = document.createElement("span");
     date.className = "history-date";
-    date.textContent = `קאונטר #${sessionIndex + 1} · ${formatDate(session.savedAt)}`;
+    date.textContent = `${session.name || `קאונטר #${sessionIndex + 1}`} · ${formatDate(session.savedAt)}`;
     const total = (session.words || []).reduce((sum, word) => sum + (Number(word.count) || 0), 0);
     const meta = document.createElement("span");
     meta.className = "history-meta";
@@ -175,8 +183,10 @@ function openHistoryEditor(index) {
   if (!session) return;
   const dialog = document.getElementById("history-editor");
   const noteInput = document.getElementById("history-note");
+  const nameInput = document.getElementById("history-name");
   const wordsContainer = document.getElementById("history-editor-words");
   noteInput.value = session.note || "";
+  nameInput.value = session.name || `קאונטר #${index + 1}`;
   wordsContainer.replaceChildren();
 
   (session.words || []).forEach(word => addHistoryEditorRow(word.text, word.count));
@@ -227,6 +237,9 @@ document.getElementById("history-editor-form").addEventListener("submit", event 
     updatedWords.push({ text, count });
   }
 
+  const updatedName = document.getElementById("history-name").value.trim();
+  if (!updatedName) return alert("צריך לתת ללוג שם.");
+  session.name = updatedName;
   session.words = updatedWords;
   session.note = document.getElementById("history-note").value.trim();
   session.updatedAt = new Date().toISOString();
@@ -253,7 +266,7 @@ function getExportData(source, index = null) {
     return {
       title: "הקאונטר הנוכחי",
       date: sessionStartedAt,
-      note: "",
+      note: currentNote,
       words: words.map(word => ({ text: word.text, count: Number(word.count) || 0 }))
     };
   }
@@ -261,14 +274,14 @@ function getExportData(source, index = null) {
     const session = history[index];
     if (!session) return null;
     return {
-      title: `קאונטר #${index + 1}`,
+      title: session.name || `קאונטר #${index + 1}`,
       date: session.savedAt,
       note: session.note || "",
       words: (session.words || []).map(word => ({ text: word.text, count: Number(word.count) || 0 }))
     };
   }
   return history.map((session, i) => ({
-    title: `קאונטר #${i + 1}`,
+    title: session.name || `קאונטר #${i + 1}`,
     date: session.savedAt,
     note: session.note || "",
     words: (session.words || []).map(word => ({ text: word.text, count: Number(word.count) || 0 }))
@@ -494,14 +507,24 @@ function createNewSession() {
   if (!confirm(hasActivity
     ? "לשמור את הקאונטר הנוכחי בהיסטוריה ולהתחיל ספירה חדשה מאפס?"
     : "לשמור גם את הקאונטר הריק הנוכחי ולהתחיל חדש?")) return;
+  document.getElementById("save-session-note").value = currentNote;
+  document.getElementById("save-session-dialog").showModal();
+}
+
+function finishAndSaveSession(note) {
+  const nextNumber = history.length + 1;
   history.push({
+    name: `קאונטר #${nextNumber}`,
     savedAt: new Date().toISOString(),
     startedAt: sessionStartedAt,
-    note: "",
+    note: note.trim(),
     words: words.map(word => ({ text: word.text, count: Number(word.count) || 0 }))
   });
   saveHistory();
   words.forEach(word => { word.count = 0; });
+  currentNote = "";
+  currentNoteInput.value = "";
+  localStorage.setItem(CURRENT_NOTE_KEY, "");
   sessionStartedAt = new Date().toISOString();
   localStorage.setItem(SESSION_KEY, sessionStartedAt);
   saveWords();
@@ -509,6 +532,17 @@ function createNewSession() {
   renderHistory();
   renderStatsAndRecords();
 }
+
+document.getElementById("save-session-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const dialog = document.getElementById("save-session-dialog");
+  const note = document.getElementById("save-session-note").value;
+  dialog.close();
+  finishAndSaveSession(note);
+});
+document.getElementById("cancel-save-session").addEventListener("click", () => {
+  document.getElementById("save-session-dialog").close();
+});
 
 /* Navigation between the three views */
 document.querySelectorAll(".nav-button").forEach(button => {
