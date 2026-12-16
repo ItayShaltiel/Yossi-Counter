@@ -79,6 +79,7 @@
             <h2>📚 היסטוריית הקאונטרים</h2>
             <p id="history-total">עדיין אין שיעורים שמורים</p>
           </div>
+          <button id="clear-history-button" class="text-button danger-button" type="button">מחיקת כל ההיסטוריה</button>
         </div>
         <div class="history-list" id="history-list"></div>
       </section>
@@ -113,6 +114,27 @@
       <span>נבנה באהבה ובחשבון מדויק 💜</span>
     </footer>
   </main>
+
+  <dialog id="history-editor" class="history-editor">
+    <form id="history-editor-form" method="dialog">
+      <div class="editor-heading">
+        <h2>עריכת קאונטר שמור</h2>
+        <button type="button" id="close-history-editor" class="icon-button" aria-label="סגירה">✕</button>
+      </div>
+      <label for="history-note">הערה לשמירה <span>(אופציונלי)</span></label>
+      <textarea id="history-note" rows="2" maxlength="500" placeholder="למשל: שיעור לפני המבחן, יוסי היה במצב רוח... "></textarea>
+      <div class="editor-words-heading">
+        <h3>הביטויים והספירות</h3>
+        <button type="button" id="add-history-word" class="secondary-button">＋ הוספת ביטוי</button>
+      </div>
+      <div id="history-editor-words" class="history-editor-words"></div>
+      <div class="editor-actions">
+        <button type="submit" class="primary-button">שמירת שינויים</button>
+        <button type="button" id="cancel-history-editor" class="secondary-button">ביטול</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="script.js"></script>
 </body>
 </html>

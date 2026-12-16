@@ -98,6 +98,8 @@ function renderHistory() {
   historyTotal.textContent = history.length
     ? `${history.length} ${history.length === 1 ? "קאונטר שמור" : "קאונטרים שמורים"}`
     : "עדיין אין שיעורים שמורים";
+  document.getElementById("clear-history-button").hidden = history.length === 0;
+
   if (!history.length) {
     const empty = document.createElement("div");
     empty.className = "history-empty";
@@ -105,22 +107,37 @@ function renderHistory() {
     historyList.append(empty);
     return;
   }
-  history.slice().reverse().forEach((session, index) => {
+
+  history.slice().reverse().forEach((session, reverseIndex) => {
+    const sessionIndex = history.length - 1 - reverseIndex;
     const item = document.createElement("article");
     item.className = "history-item";
-    const toggle = makeButton("", "history-toggle", `הצגת פרטי קאונטר מספר ${history.length - index}`);
+
+    const top = document.createElement("div");
+    top.className = "history-item-top";
+    const toggle = makeButton("", "history-toggle", `הצגת פרטי קאונטר מספר ${sessionIndex + 1}`);
     const date = document.createElement("span");
     date.className = "history-date";
-    date.textContent = `קאונטר #${history.length - index} · ${formatDate(session.savedAt)}`;
-    const total = session.words.reduce((sum, word) => sum + (Number(word.count) || 0), 0);
+    date.textContent = `קאונטר #${sessionIndex + 1} · ${formatDate(session.savedAt)}`;
+    const total = (session.words || []).reduce((sum, word) => sum + (Number(word.count) || 0), 0);
     const meta = document.createElement("span");
     meta.className = "history-meta";
-    meta.textContent = `${session.words.length} ביטויים · ${total} ספירות · לחצו לצפייה`;
+    meta.textContent = `${(session.words || []).length} ביטויים · ${total} ספירות · לחצו לצפייה`;
     toggle.append(date, meta);
+
+    const actions = document.createElement("div");
+    actions.className = "history-actions";
+    const edit = makeButton("פתיחה ועריכה", "icon-button", "פתיחה ועריכת הקאונטר השמור");
+    edit.addEventListener("click", () => openHistoryEditor(sessionIndex));
+    const remove = makeButton("מחיקה", "icon-button danger-button", "מחיקת הקאונטר השמור");
+    remove.addEventListener("click", () => deleteHistoryEntry(sessionIndex));
+    actions.append(edit, remove);
+    top.append(toggle, actions);
+
     const details = document.createElement("div");
     details.className = "history-details";
     details.hidden = true;
-    session.words.forEach(word => {
+    (session.words || []).forEach(word => {
       const row = document.createElement("div");
       row.className = "history-row";
       const label = document.createElement("span");
@@ -130,11 +147,105 @@ function renderHistory() {
       row.append(label, value);
       details.append(row);
     });
+    if (session.note) {
+      const note = document.createElement("p");
+      note.className = "history-note-display";
+      note.textContent = `📝 ${session.note}`;
+      details.append(note);
+    }
     toggle.addEventListener("click", () => { details.hidden = !details.hidden; });
-    item.append(toggle, details);
+    item.append(top, details);
     historyList.append(item);
   });
 }
+
+function deleteHistoryEntry(index) {
+  const session = history[index];
+  if (!session) return;
+  if (!confirm(`למחוק את קאונטר #${index + 1} מההיסטוריה? אי אפשר לשחזר אותו לאחר המחיקה.`)) return;
+  history.splice(index, 1);
+  saveHistory();
+  renderHistory();
+  renderStatsAndRecords();
+}
+
+function openHistoryEditor(index) {
+  const session = history[index];
+  if (!session) return;
+  const dialog = document.getElementById("history-editor");
+  const noteInput = document.getElementById("history-note");
+  const wordsContainer = document.getElementById("history-editor-words");
+  noteInput.value = session.note || "";
+  wordsContainer.replaceChildren();
+
+  (session.words || []).forEach(word => addHistoryEditorRow(word.text, word.count));
+  dialog.dataset.sessionIndex = String(index);
+  dialog.showModal();
+}
+
+function addHistoryEditorRow(text = "", count = 0) {
+  const row = document.createElement("div");
+  row.className = "history-editor-row";
+  const name = document.createElement("input");
+  name.type = "text";
+  name.maxLength = 50;
+  name.value = text;
+  name.placeholder = "שם הביטוי";
+  name.className = "history-word-name-input";
+  const amount = document.createElement("input");
+  amount.type = "number";
+  amount.min = "0";
+  amount.step = "1";
+  amount.value = Math.max(0, Number(count) || 0);
+  amount.className = "history-word-count-input";
+  amount.setAttribute("aria-label", "מספר הפעמים שנאמר הביטוי");
+  const remove = makeButton("הסרה", "icon-button danger-button", "הסרת הביטוי מהלוג");
+  remove.addEventListener("click", () => row.remove());
+  row.append(name, amount, remove);
+  document.getElementById("history-editor-words").append(row);
+}
+
+document.getElementById("history-editor-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const dialog = document.getElementById("history-editor");
+  const index = Number(dialog.dataset.sessionIndex);
+  const session = history[index];
+  if (!session) return;
+
+  const rows = [...document.querySelectorAll("#history-editor-words .history-editor-row")];
+  const updatedWords = [];
+  for (const row of rows) {
+    const text = row.querySelector(".history-word-name-input").value.trim();
+    const rawCount = row.querySelector(".history-word-count-input").value;
+    const count = Number(rawCount);
+    if (!text) return alert("יש ביטוי ללא שם. מלאו אותו או הסירו את השורה.");
+    if (!Number.isInteger(count) || count < 0) return alert("הספירה חייבת להיות מספר שלם שאינו שלילי.");
+    if (updatedWords.some(word => word.text.toLowerCase() === text.toLowerCase())) {
+      return alert(`הביטוי "${text}" מופיע יותר מפעם אחת.`);
+    }
+    updatedWords.push({ text, count });
+  }
+
+  session.words = updatedWords;
+  session.note = document.getElementById("history-note").value.trim();
+  session.updatedAt = new Date().toISOString();
+  saveHistory();
+  dialog.close();
+  renderHistory();
+  renderStatsAndRecords();
+});
+
+document.getElementById("add-history-word").addEventListener("click", () => addHistoryEditorRow());
+document.getElementById("close-history-editor").addEventListener("click", () => document.getElementById("history-editor").close());
+document.getElementById("cancel-history-editor").addEventListener("click", () => document.getElementById("history-editor").close());
+document.getElementById("clear-history-button").addEventListener("click", () => {
+  if (!history.length || !confirm("למחוק את כל הלוגים מההיסטוריה? הפעולה לא ניתנת לשחזור.")) return;
+  history = [];
+  saveHistory();
+  renderHistory();
+  renderStatsAndRecords();
+});
+
 function formatDate(isoDate) {
   return new Date(isoDate).toLocaleString("he-IL", {
     day: "2-digit", month: "2-digit", year: "numeric",
@@ -186,6 +297,7 @@ function createNewSession() {
   history.push({
     savedAt: new Date().toISOString(),
     startedAt: sessionStartedAt,
+    note: "",
     words: words.map(word => ({ text: word.text, count: Number(word.count) || 0 }))
   });
   saveHistory();
